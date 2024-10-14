@@ -5,7 +5,7 @@ Seismology is a fascinating scientific field that is quite worthy of study due t
 There are two different factors that we will use to assess earthquake impact:
 
 * **Depth:** shallower earthquakes tend to cause more damage than ones that occur further from the earth's surface, due to the fact that there is more energy loss when earthquakes have to travel further through the earth's crust.
-* **Magnitude:** measured the Moment Magnitude Scale, this metric is formed by finding the distance by which a fault moved and the force required to move it. Higher measures of this denote more intense earthquakes
+* **Magnitude:** measured the Moment Magnitude Scale, this metric is formed by finding the distance by which a fault moved and the force required to move it. Higher measures of this denote more intense earthquakes.
 
 # K-Means Clustering
 
@@ -69,7 +69,122 @@ Before we begin modeling, we need to prepare our data. Here, we read in our data
 
 # Data Normalization
 
-The second key step when peforming clustering is to normalize our data.
+The second key step when peforming clustering is to normalize our data. Normalization is a very important part of using clustering algorithms because it ensures that all data is within a certain range and creates cleaner clusters to analyze from without ruining the integrity of feature relationships. There are a lot of different ways to normalize data, but we chose to use the MinMaxScaler to normalize for this project due to its simplicity. To normalize our numerical columns, we use the following code:
+
+`scaler = MinMaxScaler()'
+'df[columns] = scaler.fit_transform(df[columns])`
+
+From here, we now have numerical features with bounded ranges and can run our model.
+
+# Finding the Ideal K Value
+
+Now that we have normalized data, we are almost ready to start modeling, but we need to assess how many clusters is most suitable for our features of depth and magnitude. We do this through the creation of a chart called the Elbow Method, which charts the marginal return on variation explanation one gets from separating data into more and more separate clusters. Such a series obviously has diminishing marginal returns, so the optimal value of K occurs when the marginal return of variance explanation flattens out, or the "elbow" of the chart. We create our elbow chart with the following code:
+
+'inertias = []'
+
+'for i in range(1,11):
+    kmeans = KMeans(n_clusters=i)
+    kmeans.fit(df[columns])
+    inertias.append(kmeans.inertia_)'
+
+'plt.plot(range(1,11), inertias, marker='o')
+plt.title('Elbow method')
+plt.xlabel('Number of clusters')
+plt.ylabel('Inertia')
+plt.show()'
+
+Which gives us the following output:
+
+<img width="468" alt="image" src="https://github.com/user-attachments/assets/67020784-a327-465e-967b-9d9af6d9194f">
+
+Here we can see that the marginal return of variance explanation flattens out around K=3/K=4, so K=3 is our best bet for the optimal K value.
+
+# Model Creation
+
+Now that we know our K-value, we build our K-Means Clustering model to our features and build a plot to display them:
+
+'fit1 = ['depth', 'magnitude']
+kmeans = KMeans(n_clusters=3)
+kmeans.fit(df[fit1])
+
+plt.scatter(df['depth'], df['magnitude'], c=kmeans.labels_)
+plt.show()'
+
+Which gives us the following output:
+
+<img width="428" alt="image" src="https://github.com/user-attachments/assets/cd88bd4b-fb74-4841-b8dc-49ba9f5a435a">
+
+Here we see that there are 3 distinct clusters, so now it's time to separate our data based on how our model has clustered it to perform demographic analysis. We do this by partitioning our original data into 3 datasets based on what cluster it has been assigned to:
+
+'cluster_centers = kmeans.cluster_centers_
+print(cluster_centers)'
+
+'df['cluster'] = kmeans.labels_
+cluster_stats = df.groupby('cluster').describe()
+print(cluster_stats)'
+
+'clusters = df.groupby('cluster')
+cluster1 = clusters.get_group(0)
+cluster2 = clusters.get_group(1)
+cluster3 = clusters.get_group(2)'
+
+From this, we now have 3 groups:
+\
+1) Low-Depth, High-Magnitude Earthquakes: the most dangerous group due to shallow and strong earthquakes being more damaging
+2) Low-Depth, Low-Magnitude Earthquakes: weaker events made a bit stronger by their proximity to the earth's crust
+3) High-Depth, High -Magnitude Earthquakes: strong events that are not quite as dangerous due to their depth below the earth's crust
+
+# Demographic Analysis
+
+It's finally time to investigate how our clusters differ based on certain characteristics.
+
+## Geographic Distributions
+
+Examining what areas of the world each cluster of earthquakes occurred in can tell us a lot about the susceptibility of each area to disruption. The following code gives us our bar plots:
+
+'continents1 = cluster1['continent'].value_counts()
+continents1.plot(kind='bar')
+plt.xlabel('Continent')
+plt.ylabel('Frequency')
+plt.title('First Cluster (Low Depth, High Magnitude) Continent Frequencies')
+plt.show()'
+
+'continents2 = cluster2['continent'].value_counts()
+continents2.plot(kind='bar')
+plt.xlabel('Continent')
+plt.ylabel('Frequency')
+plt.title('Second Cluster (Low Depth, Low Magnitude) Continent Frequencies')
+plt.show()'
+
+'continents3 = cluster3['continent'].value_counts()
+continents3.plot(kind='bar')
+plt.xlabel('Continent')
+plt.ylabel('Frequency')
+plt.title('First Cluster (High Depth, High Magnitude) Continent Frequencies')
+plt.show()'
+
+<img width="467" alt="image" src="https://github.com/user-attachments/assets/36d5054e-498c-48ac-a034-17d4d2661ac8">
+Our first cluster of Earthquakes originate mostly from Asia, with some South and North America sprinkled in.
+
+<img width="491" alt="image" src="https://github.com/user-attachments/assets/086ed3cd-bf01-4326-8200-0e2a2b9fd6b3">
+Second cluster has only North American events.
+
+<img width="487" alt="image" src="https://github.com/user-attachments/assets/862f2587-e5aa-4c6b-961d-3f9543417b17">
+Third cluster as almost all South American events.
+
+**Overall takeaways:** the majority of earthquakes in our most dangerous cluster come from Asia, which is consistent with conventional knowledge of Asian tectonics being complex when compared with the rest of the world. Generally, Asian events happen closer to the earth's surface and are stronger, making them dangerous to people and infrastructure alike. Additionally, North America is home to mostly low-magnitude events. This regional difference in earthquake severity could be explained by several factors, like urbanization or population density, but that could be explored in another study.
+
+##
+
+
+
+
+
+
+
+
+
+
 
 
 
